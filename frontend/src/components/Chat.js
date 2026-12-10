@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+const API_URL =
+  process.env.REACT_APP_API_URL ||
+  (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5000');
 const CHATS_STORAGE_KEY = 'chat-conversations';
 
 function loadConversations() {
@@ -131,9 +133,11 @@ function Chat() {
     setIsSending(true);
 
     try {
-      const response = await axios.post(`${API_URL}/api/chat`, {
-        message: text,
-      });
+      const response = await axios.post(
+        `${API_URL}/api/chat`,
+        { message: text },
+        { timeout: 35000 }
+      );
 
       if (typeof response.data.reply !== 'string' || !response.data.reply.trim()) {
         throw new Error('The chat service returned an empty response.');
@@ -263,6 +267,7 @@ function Chat() {
             onChange={(event) => setMessage(event.target.value)}
             placeholder="Type a message..."
             autoComplete="off"
+            maxLength={4000}
             disabled={isSending}
           />
           <button type="submit" disabled={isSending || !message.trim()}>

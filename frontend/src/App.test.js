@@ -41,9 +41,11 @@ test('sends a message and displays the AI response', async () => {
   fireEvent.click(screen.getByRole('button', { name: /send/i }));
 
   expect(await screen.findByText('Hello there.')).toBeInTheDocument();
-  expect(axios.post).toHaveBeenCalledWith('http://localhost:5000/api/chat', {
-    message: 'Hello',
-  });
+  expect(axios.post).toHaveBeenCalledWith(
+    'http://localhost:5000/api/chat',
+    { message: 'Hello' },
+    { timeout: 35000 }
+  );
 });
 
 test('starts a new chat and reopens a saved conversation', async () => {
