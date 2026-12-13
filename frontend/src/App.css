@@ -108,7 +108,8 @@
 
 .chat-sidebar__item {
   display: block;
-  width: 100%;
+  min-width: 0;
+  flex: 1;
   padding: 10px 12px;
   overflow: hidden;
   border: 0;
@@ -129,6 +130,63 @@
 
 .chat-sidebar__item:disabled {
   cursor: not-allowed;
+}
+
+.chat-sidebar__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.chat-sidebar__menu-button {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.chat-sidebar__menu-button:hover,
+.chat-sidebar__menu-button[aria-expanded='true'] {
+  background: var(--message-ai);
+  color: var(--text);
+}
+
+.chat-sidebar__menu {
+  position: absolute;
+  z-index: 10;
+  right: 4px;
+  top: calc(100% + 4px);
+  width: 36px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 8px 20px rgb(22 34 51 / 16%);
+}
+
+.chat-sidebar__delete {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--error);
+  cursor: pointer;
+}
+
+.chat-sidebar__delete:hover {
+  background: rgb(180 35 24 / 10%);
 }
 
 .chat {

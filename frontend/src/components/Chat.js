@@ -45,6 +45,7 @@ function getConversationTitle(text) {
 function Chat() {
   const [message, setMessage] = useState('');
   const [conversations, setConversations] = useState(loadConversations);
+  const [openMenuId, setOpenMenuId] = useState(null);
   const [activeConversationId, setActiveConversationId] = useState(() => {
     const savedConversations = loadConversations();
     return savedConversations[0]?.id || null;
@@ -82,8 +83,31 @@ function Chat() {
 
   const selectConversation = (conversationId) => {
     setActiveConversationId(conversationId);
+    setOpenMenuId(null);
     setMessage('');
     setError('');
+  };
+
+  const toggleConversationMenu = (conversationId) => {
+    setOpenMenuId((currentId) =>
+      currentId === conversationId ? null : conversationId
+    );
+  };
+
+  const deleteConversation = (conversationId) => {
+    setConversations((currentConversations) =>
+      currentConversations.filter(
+        (conversation) => conversation.id !== conversationId
+      )
+    );
+
+    if (activeConversationId === conversationId) {
+      setActiveConversationId(null);
+      setMessage('');
+      setError('');
+    }
+
+    setOpenMenuId(null);
   };
 
   const sendMessage = async (event) => {
@@ -189,24 +213,64 @@ function Chat() {
             <ul className="chat-sidebar__list">
               {conversations.map((conversation) => (
                 <li key={conversation.id}>
-                  <button
-                    className={`chat-sidebar__item${
-                      conversation.id === activeConversationId
-                        ? ' chat-sidebar__item--active'
-                        : ''
-                    }`}
-                    type="button"
-                    onClick={() => selectConversation(conversation.id)}
-                    disabled={isSending}
-                    aria-current={
-                      conversation.id === activeConversationId
-                        ? 'page'
-                        : undefined
-                    }
-                    title={conversation.title}
-                  >
-                    {conversation.title}
-                  </button>
+                  <div className="chat-sidebar__row">
+                    <button
+                      className={`chat-sidebar__item${
+                        conversation.id === activeConversationId
+                          ? ' chat-sidebar__item--active'
+                          : ''
+                      }`}
+                      type="button"
+                      onClick={() => selectConversation(conversation.id)}
+                      disabled={isSending}
+                      aria-current={
+                        conversation.id === activeConversationId
+                          ? 'page'
+                          : undefined
+                      }
+                      title={conversation.title}
+                    >
+                      {conversation.title}
+                    </button>
+                    <button
+                      className="chat-sidebar__menu-button"
+                      type="button"
+                      onClick={() => toggleConversationMenu(conversation.id)}
+                      disabled={isSending}
+                      aria-label={`Options for ${conversation.title}`}
+                      aria-expanded={openMenuId === conversation.id}
+                    >
+                      <span aria-hidden="true">&#8942;</span>
+                    </button>
+                    {openMenuId === conversation.id && (
+                      <div className="chat-sidebar__menu">
+                        <button
+                          className="chat-sidebar__delete"
+                          type="button"
+                          onClick={() => deleteConversation(conversation.id)}
+                          aria-label={`Delete ${conversation.title}`}
+                          title="Delete chat"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            width="18"
+                            height="18"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M3 6h18" />
+                            <path d="M8 6V4h8v2" />
+                            <path d="M19 6l-1 14H6L5 6" />
+                            <path d="M10 11v5M14 11v5" />
+                          </svg>
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>

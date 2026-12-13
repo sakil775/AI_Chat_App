@@ -73,3 +73,30 @@ test('starts a new chat and reopens a saved conversation', async () => {
   );
   expect(screen.getByText('Saved reply.')).toBeInTheDocument();
 });
+
+test('deletes a saved chat from its options menu', async () => {
+  window.localStorage.setItem(
+    'chat-conversations',
+    JSON.stringify([
+      {
+        id: 'chat-one',
+        title: 'Chat to delete',
+        messages: [{ role: 'You', text: 'Chat to delete' }],
+        updatedAt: 1,
+      },
+    ])
+  );
+  render(<App />);
+
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Options for Chat to delete' })
+  );
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Delete Chat to delete' })
+  );
+
+  await waitFor(() => {
+    expect(screen.queryByText('Chat to delete')).not.toBeInTheDocument();
+  });
+  expect(window.localStorage.getItem('chat-conversations')).toBe('[]');
+});
