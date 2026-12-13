@@ -140,15 +140,15 @@
 }
 
 .chat-sidebar__menu-button {
-  flex: 0 0 32px;
-  width: 32px;
-  height: 32px;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: 50%;
   background: transparent;
   color: var(--muted);
-  font-size: 1.25rem;
+  font-size: 1.35rem;
   line-height: 1;
   cursor: pointer;
 }
@@ -162,24 +162,29 @@
 .chat-sidebar__menu {
   position: absolute;
   z-index: 10;
-  right: 4px;
+  right: 0;
   top: calc(100% + 4px);
+  display: grid;
   width: 36px;
-  padding: 4px;
+  height: 36px;
+  padding: 0;
+  place-items: center;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 50%;
   background: var(--surface);
   box-shadow: 0 8px 20px rgb(22 34 51 / 16%);
+  overflow: hidden;
 }
 
 .chat-sidebar__delete {
+  flex: 0 0 36px;
   display: grid;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   place-items: center;
   border: 0;
-  border-radius: 6px;
+  border-radius: 50%;
   background: transparent;
   color: var(--error);
   cursor: pointer;
