@@ -7,6 +7,21 @@ const API_URL =
   (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5000');
 const CHATS_STORAGE_KEY = 'chat-conversations';
 
+function getRequestErrorMessage(requestError, fallback) {
+  if (requestError.response?.data?.error) {
+    return requestError.response.data.error;
+  }
+
+  if (
+    requestError.code === 'ERR_NETWORK' ||
+    requestError.message === 'Network Error'
+  ) {
+    return 'Could not reach the backend. In Vercel, set REACT_APP_API_URL to the deployed backend URL and FRONTEND_ORIGIN to this frontend’s exact URL, then redeploy both projects.';
+  }
+
+  return requestError.message || fallback;
+}
+
 function loadLocalConversations() {
   const savedChats = window.localStorage.getItem(CHATS_STORAGE_KEY);
   if (!savedChats) {
@@ -87,9 +102,10 @@ function Chat() {
           setUser(null);
           if (requestError.response?.status !== 401) {
             setError(
-              requestError.response?.data?.error ||
-                requestError.message ||
+              getRequestErrorMessage(
+                requestError,
                 'Unable to restore your sign-in session.'
+              )
             );
           }
         }
@@ -218,9 +234,7 @@ function Chat() {
       })
       .catch((requestError) => {
         setError(
-          requestError.response?.data?.error ||
-            requestError.message ||
-            'Unable to delete this chat.'
+          getRequestErrorMessage(requestError, 'Unable to delete this chat.')
         );
       });
   };
@@ -243,9 +257,10 @@ function Chat() {
       window.localStorage.removeItem(CHATS_STORAGE_KEY);
     } catch (requestError) {
       setError(
-        requestError.response?.data?.error ||
-          requestError.message ||
+        getRequestErrorMessage(
+          requestError,
           'Unable to import chats saved in this browser.'
+        )
       );
     } finally {
       setIsLoadingConversations(false);
@@ -271,9 +286,7 @@ function Chat() {
       setIsMobileMenuOpen(false);
     } catch (requestError) {
       setError(
-        requestError.response?.data?.error ||
-          requestError.message ||
-          'Unable to sign out.'
+        getRequestErrorMessage(requestError, 'Unable to sign out.')
       );
     }
   };
@@ -300,9 +313,7 @@ function Chat() {
       setIsMobileMenuOpen(false);
     } catch (requestError) {
       setError(
-        requestError.response?.data?.error ||
-          requestError.message ||
-          'Unable to sign in.'
+        getRequestErrorMessage(requestError, 'Unable to sign in.')
       );
     }
   };
@@ -394,9 +405,10 @@ function Chat() {
       );
     } catch (requestError) {
       setError(
-        requestError.response?.data?.error ||
-          requestError.message ||
+        getRequestErrorMessage(
+          requestError,
           'Unable to send your message. Please try again.'
+        )
       );
     } finally {
       setIsSending(false);

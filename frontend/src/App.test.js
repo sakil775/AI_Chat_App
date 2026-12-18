@@ -75,6 +75,25 @@ test('waits for session restore before showing the sign-in screen', async () => 
   ).toBeInTheDocument();
 });
 
+test('explains backend URL and CORS setup when auth requests fail on the network', async () => {
+  axios.post.mockImplementation((url) =>
+    url.endsWith('/api/auth/google')
+      ? Promise.reject({
+          code: 'ERR_NETWORK',
+          message: 'Network Error',
+        })
+      : Promise.resolve({})
+  );
+  render(<App />);
+
+  await screen.findByRole('button', { name: 'Sign in with Google' });
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in with Google' }));
+
+  expect(
+    await screen.findByText(/set REACT_APP_API_URL to the deployed backend URL/i)
+  ).toBeInTheDocument();
+});
+
 test('shows a loading state while the backend restores the session', async () => {
   let resolveSession;
   axios.get.mockImplementation((url) =>

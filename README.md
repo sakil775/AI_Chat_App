@@ -22,6 +22,8 @@ Deploy the backend and frontend as separate Vercel projects from this repository
 
 Never put `GROQ_API_KEY` in a `REACT_APP_*` variable or commit real `.env` files. The browser sends requests directly to the backend; the backend's CORS allowlist must include the frontend's exact origin.
 
+If Google sign-in shows `Network Error` only on Vercel, check the deployed frontend's `REACT_APP_API_URL` points to the public backend URL (not `localhost`), and the backend's `FRONTEND_ORIGIN` exactly matches the deployed frontend origin, including `https://` and any `www` or preview subdomain. Set `GOOGLE_CLIENT_ID`, `MONGODB_URI`, and `SESSION_SECRET` on the backend, and the same Google client ID in the frontend's `REACT_APP_GOOGLE_CLIENT_ID`. Redeploy after changing environment variables. The browser must be able to reach the backend's `/healthz` endpoint.
+
 ## Operational notes
 
 - Chat history is stored in MongoDB per Google account. Server sessions use a seven-day HttpOnly cookie; keep `SESSION_SECRET` stable across backend restarts. Local development uses `SameSite=Lax` without `Secure`; production uses `SameSite=None; Secure` for cross-origin deployments.
