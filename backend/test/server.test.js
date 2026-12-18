@@ -1,9 +1,19 @@
 const assert = require("node:assert/strict");
 const { after, before, test } = require("node:test");
 
-process.env.NODE_ENV = "production";
+process.env.NODE_ENV = "test";
 process.env.FRONTEND_ORIGIN = "https://frontend.example";
 process.env.GROQ_API_KEY = "";
+process.env.GOOGLE_CLIENT_ID = "test-google-client-id";
+process.env.SESSION_SECRET = "test-session-secret-that-is-long-enough";
+process.env.MONGODB_URI = "";
+
+const jwt = require("jsonwebtoken");
+const validSessionCookie = `ai_chat_session=${jwt.sign(
+  { googleId: "test-google-user" },
+  process.env.SESSION_SECRET,
+  { expiresIn: "1h" }
+)}`;
 
 const app = require("../server");
 
@@ -32,6 +42,14 @@ test("CORS allows the configured frontend and rejects other origins", async () =
   const allowed = await fetch(`${baseUrl}/healthz`, {
     headers: { Origin: "https://frontend.example" },
   });
+  const preflight = await fetch(`${baseUrl}/api/conversations`, {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://frontend.example",
+      "Access-Control-Request-Method": "GET",
+      "Access-Control-Request-Headers": "content-type",
+    },
+  });
   const blocked = await fetch(`${baseUrl}/healthz`, {
     headers: { Origin: "https://untrusted.example" },
   });
@@ -40,18 +58,66 @@ test("CORS allows the configured frontend and rejects other origins", async () =
     allowed.headers.get("access-control-allow-origin"),
     "https://frontend.example"
   );
+  assert.match(
+    preflight.headers.get("access-control-allow-headers"),
+    /content-type/i
+  );
+  assert.equal(
+    preflight.headers.get("access-control-allow-credentials"),
+    "true"
+  );
   assert.equal(blocked.status, 403);
 });
 
-test("chat endpoint rejects invalid and oversized messages", async () => {
-  const empty = await fetch(`${baseUrl}/api/chat`, {
+test("chat, conversation, and session endpoints require a valid session cookie", async () => {
+  const chatResponse = await fetch(`${baseUrl}/api/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message: "hello" }),
+  });
+  const conversationsResponse = await fetch(
+    `${baseUrl}/api/conversations`
+  );
+  const sessionResponse = await fetch(`${baseUrl}/api/auth/me`);
+
+  assert.equal(chatResponse.status, 401);
+  assert.equal(conversationsResponse.status, 401);
+  assert.equal(sessionResponse.status, 401);
+});
+
+test("session restore reports a missing database after validating the cookie", async () => {
+  const response = await fetch(`${baseUrl}/api/auth/me`, {
+    headers: { Cookie: validSessionCookie },
+  });
+
+  assert.equal(response.status, 503);
+});
+
+test("logout clears the persistent session cookie with local-development attributes", async () => {
+  const response = await fetch(`${baseUrl}/api/auth/logout`, {
+    method: "POST",
+  });
+  const cookie = response.headers.get("set-cookie");
+
+  assert.equal(response.status, 204);
+  assert.match(cookie, /HttpOnly/i);
+  assert.match(cookie, /SameSite=Lax/i);
+  assert.doesNotMatch(cookie, /;\s*Secure/i);
+});
+
+test("chat endpoint rejects invalid and oversized messages", async () => {
+  const headers = {
+    Cookie: validSessionCookie,
+    "Content-Type": "application/json",
+  };
+  const empty = await fetch(`${baseUrl}/api/chat`, {
+    method: "POST",
+    headers,
     body: JSON.stringify({ message: "  " }),
   });
   const tooLong = await fetch(`${baseUrl}/api/chat`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify({ message: "a".repeat(4001) }),
   });
 
@@ -62,8 +128,19 @@ test("chat endpoint rejects invalid and oversized messages", async () => {
 test("chat endpoint reports missing provider configuration", async () => {
   const response = await fetch(`${baseUrl}/api/chat`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      Cookie: validSessionCookie,
+      "Content-Type": "application/json",
+    },
     body: JSON.stringify({ message: "hello" }),
+  });
+
+  assert.equal(response.status, 503);
+});
+
+test("conversation endpoint reports missing MongoDB configuration", async () => {
+  const response = await fetch(`${baseUrl}/api/conversations`, {
+    headers: { Cookie: validSessionCookie },
   });
 
   assert.equal(response.status, 503);
@@ -78,7 +155,7 @@ test("malformed and oversized request bodies have client error responses", async
   const tooLarge = await fetch(`${baseUrl}/api/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message: "a".repeat(40000) }),
+    body: JSON.stringify({ message: "a".repeat(2100000) }),
   });
 
   assert.equal(malformed.status, 400);

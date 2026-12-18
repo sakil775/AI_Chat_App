@@ -1,39 +1,195 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import axios from 'axios';
 import App from './App';
 
 jest.mock('axios');
+jest.mock('@react-oauth/google', () => ({
+  GoogleOAuthProvider: ({ children }) => children,
+  GoogleLogin: ({ onSuccess }) => {
+    const React = require('react');
+    return React.createElement(
+      'button',
+      {
+        type: 'button',
+        onClick: () => onSuccess({ credential: 'valid-test-token' }),
+      },
+      'Sign in with Google'
+    );
+  },
+}));
 
 beforeEach(() => {
   window.localStorage.clear();
+  jest.clearAllMocks();
+  axios.get.mockImplementation((url) =>
+    url.endsWith('/api/auth/me')
+      ? Promise.reject({
+          response: { status: 401, data: { error: 'Sign in to continue.' } },
+        })
+      : Promise.resolve({ data: [] })
+  );
+  axios.put.mockResolvedValue({});
+  axios.delete.mockResolvedValue({});
+  axios.post.mockImplementation((url) => {
+    if (url.endsWith('/api/auth/google')) {
+      return Promise.resolve({
+        data: {
+          user: {
+            id: 'test-user',
+            email: 'test@example.com',
+            name: 'Test User',
+          },
+        },
+      });
+    }
+
+    return Promise.resolve(
+      url.endsWith('/api/auth/logout')
+        ? {}
+        : { data: { reply: 'Saved reply.' } }
+    );
+  });
 });
 
-test('renders the chat interface', () => {
+async function signIn() {
+  await screen.findByRole('button', { name: 'Sign in with Google' });
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Sign in with Google' })
+  );
+  await screen.findByText('Your conversation will appear here.');
+}
+
+test('waits for session restore before showing the sign-in screen', async () => {
   render(<App />);
+  await screen.findByRole('button', { name: 'Sign in with Google' });
   expect(screen.getByRole('heading', { name: /ai chat/i })).toBeInTheDocument();
+  expect(
+    screen.getByRole('button', { name: 'Sign in with Google' })
+  ).toBeInTheDocument();
 });
 
-test('toggles and remembers the selected theme', () => {
+test('shows a loading state while the backend restores the session', async () => {
+  let resolveSession;
+  axios.get.mockImplementation((url) =>
+    url.endsWith('/api/auth/me')
+      ? new Promise((resolve) => {
+          resolveSession = resolve;
+        })
+      : Promise.resolve({ data: [] })
+  );
+
+  render(<App />);
+
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'Restoring your session...'
+  );
+  expect(
+    screen.queryByRole('button', { name: 'Sign in with Google' })
+  ).not.toBeInTheDocument();
+
+  await act(async () => {
+    resolveSession({
+      data: {
+        user: {
+          id: 'test-user',
+          email: 'test@example.com',
+          name: 'Test User',
+        },
+      },
+    });
+  });
+  await screen.findByText('Your conversation will appear here.');
+});
+
+test('restores the signed-in user from the backend session after reload', async () => {
+  const user = {
+    id: 'test-user',
+    email: 'test@example.com',
+    name: 'Test User',
+  };
+  axios.get.mockImplementation((url) =>
+    url.endsWith('/api/auth/me')
+      ? Promise.resolve({ data: { user } })
+      : Promise.resolve({ data: [] })
+  );
+
+  const view = render(<App />);
+  await screen.findByText('Your conversation will appear here.');
+  expect(
+    screen.queryByRole('button', { name: 'Sign in with Google' })
+  ).not.toBeInTheDocument();
+  view.unmount();
+
+  render(<App />);
+  await screen.findByText('Your conversation will appear here.');
+  expect(
+    screen.queryByRole('button', { name: 'Sign in with Google' })
+  ).not.toBeInTheDocument();
+  expect(axios.get).toHaveBeenCalledWith(
+    'http://localhost:5000/api/auth/me',
+    { withCredentials: true }
+  );
+});
+
+test('mobile menu keeps sign-out in the header', async () => {
+  render(<App />);
+  await signIn();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+
+  const menu = screen.getByRole('complementary', { name: 'Chat menu' });
+  expect(
+    within(menu).getByRole('button', { name: /\+ new chat/i })
+  ).toBeInTheDocument();
+  expect(
+    within(menu).getByRole('navigation', { name: 'Chat history' })
+  ).toBeInTheDocument();
+  expect(
+    within(menu).getByRole('button', { name: /switch to night mode/i })
+  ).toBeInTheDocument();
+  expect(
+    within(menu).queryByRole('button', { name: 'Sign out' })
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+});
+
+test('toggles and remembers the selected theme', async () => {
   const { unmount } = render(<App />);
+  await signIn();
 
   fireEvent.click(screen.getByRole('button', { name: /switch to night mode/i }));
-  expect(screen.getByRole('main').parentElement).toHaveAttribute(
-    'data-theme',
-    'dark'
-  );
+  expect(screen.getByTestId('app')).toHaveAttribute('data-theme', 'dark');
   expect(window.localStorage.getItem('chat-theme')).toBe('dark');
 
   unmount();
   render(<App />);
-  expect(screen.getByRole('main').parentElement).toHaveAttribute(
-    'data-theme',
-    'dark'
-  );
+  await signIn();
+  expect(screen.getByTestId('app')).toHaveAttribute('data-theme', 'dark');
 });
 
 test('sends a message and displays the AI response', async () => {
-  axios.post.mockResolvedValue({ data: { reply: 'Hello there.' } });
+  axios.post.mockImplementation((url) =>
+    url.endsWith('/api/auth/google')
+      ? Promise.resolve({
+          data: {
+            user: {
+              id: 'test-user',
+              email: 'test@example.com',
+              name: 'Test User',
+            },
+          },
+        })
+      : Promise.resolve({ data: { reply: 'Hello there.' } })
+  );
   render(<App />);
+  await signIn();
 
   fireEvent.change(screen.getByLabelText(/type a message/i), {
     target: { value: '  Hello  ' },
@@ -44,13 +200,22 @@ test('sends a message and displays the AI response', async () => {
   expect(axios.post).toHaveBeenCalledWith(
     'http://localhost:5000/api/chat',
     { message: 'Hello' },
-    { timeout: 35000 }
+    {
+      withCredentials: true,
+      timeout: 35000,
+    }
   );
+  expect(axios.post).toHaveBeenCalledWith(
+    'http://localhost:5000/api/auth/google',
+    { credential: 'valid-test-token' },
+    { withCredentials: true }
+  );
+  expect(axios.put).toHaveBeenCalledTimes(2);
 });
 
 test('starts a new chat and reopens a saved conversation', async () => {
-  axios.post.mockResolvedValue({ data: { reply: 'Saved reply.' } });
   render(<App />);
+  await signIn();
 
   fireEvent.change(screen.getByLabelText(/type a message/i), {
     target: { value: 'Remember this chat' },
@@ -74,23 +239,30 @@ test('starts a new chat and reopens a saved conversation', async () => {
   expect(screen.getByText('Saved reply.')).toBeInTheDocument();
 });
 
-test('deletes a saved chat from its options menu', async () => {
-  window.localStorage.setItem(
-    'chat-conversations',
-    JSON.stringify([
-      {
-        id: 'chat-one',
-        title: 'Chat to delete',
-        messages: [{ role: 'You', text: 'Chat to delete' }],
-        updatedAt: 1,
-      },
-    ])
+test('shows a delete button for a saved chat and deletes it', async () => {
+  axios.get.mockImplementation((url) =>
+    url.endsWith('/api/auth/me')
+      ? Promise.reject({
+          response: { status: 401, data: { error: 'Sign in to continue.' } },
+        })
+      : Promise.resolve({
+          data: [
+            {
+              id: 'chat-one',
+              title: 'Chat to delete',
+              messages: [{ role: 'You', text: 'Chat to delete' }],
+              updatedAt: 1,
+            },
+          ],
+        })
   );
   render(<App />);
-
+  await screen.findByRole('button', { name: 'Sign in with Google' });
   fireEvent.click(
-    screen.getByRole('button', { name: 'Options for Chat to delete' })
+    screen.getByRole('button', { name: 'Sign in with Google' })
   );
+
+  await screen.findByRole('button', { name: 'Delete Chat to delete' });
   fireEvent.click(
     screen.getByRole('button', { name: 'Delete Chat to delete' })
   );
@@ -98,5 +270,48 @@ test('deletes a saved chat from its options menu', async () => {
   await waitFor(() => {
     expect(screen.queryByText('Chat to delete')).not.toBeInTheDocument();
   });
-  expect(window.localStorage.getItem('chat-conversations')).toBe('[]');
+  expect(axios.delete).toHaveBeenCalledWith(
+    'http://localhost:5000/api/conversations/chat-one',
+    { withCredentials: true }
+  );
+});
+
+test('offers browser history import into the signed-in account', async () => {
+  window.localStorage.setItem(
+    'chat-conversations',
+    JSON.stringify([
+      {
+        id: 'legacy-chat',
+        title: 'Old chat',
+        messages: [{ role: 'You', text: 'Old chat' }],
+        updatedAt: 1,
+      },
+    ])
+  );
+  render(<App />);
+  await signIn();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Import chats' }));
+
+  expect(await screen.findByRole('button', { name: 'Old chat' })).toBeInTheDocument();
+  expect(axios.put).toHaveBeenCalledWith(
+    'http://localhost:5000/api/conversations/legacy-chat',
+    expect.objectContaining({ title: 'Old chat' }),
+    { withCredentials: true }
+  );
+  expect(window.localStorage.getItem('chat-conversations')).toBeNull();
+});
+
+test('clears the session cookie when signing out', async () => {
+  render(<App />);
+  await signIn();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+
+  await screen.findByRole('button', { name: 'Sign in with Google' });
+  expect(axios.post).toHaveBeenCalledWith(
+    'http://localhost:5000/api/auth/logout',
+    {},
+    { withCredentials: true }
+  );
 });

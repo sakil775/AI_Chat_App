@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
+import { GoogleLogin } from '@react-oauth/google';
 
 const API_URL =
   process.env.REACT_APP_API_URL ||
   (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5000');
 const CHATS_STORAGE_KEY = 'chat-conversations';
 
-function loadConversations() {
+function loadLocalConversations() {
   const savedChats = window.localStorage.getItem(CHATS_STORAGE_KEY);
   if (!savedChats) {
     return [];
@@ -42,14 +43,19 @@ function getConversationTitle(text) {
   return title.length > 36 ? `${title.slice(0, 36)}...` : title;
 }
 
+function getAuthConfig() {
+  return { withCredentials: true };
+}
+
 function Chat() {
   const [message, setMessage] = useState('');
-  const [conversations, setConversations] = useState(loadConversations);
-  const [openMenuId, setOpenMenuId] = useState(null);
-  const [activeConversationId, setActiveConversationId] = useState(() => {
-    const savedConversations = loadConversations();
-    return savedConversations[0]?.id || null;
-  });
+  const [conversations, setConversations] = useState([]);
+  const [activeConversationId, setActiveConversationId] = useState(null);
+  const [user, setUser] = useState(null);
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [pendingImport, setPendingImport] = useState([]);
+  const [isLoadingConversations, setIsLoadingConversations] = useState(true);
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState('');
   const [theme, setTheme] = useState(() =>
@@ -63,51 +69,246 @@ function Chat() {
   const messages = activeConversation?.messages || [];
 
   useEffect(() => {
-    window.localStorage.setItem(
-      CHATS_STORAGE_KEY,
-      JSON.stringify(conversations)
-    );
-  }, [conversations]);
+    let isCurrent = true;
+    let restoredUser = null;
+
+    const restoreSession = async () => {
+      try {
+        const response = await axios.get(
+          `${API_URL}/api/auth/me`,
+          getAuthConfig()
+        );
+        restoredUser = response.data?.user || null;
+        if (isCurrent) {
+          setUser(restoredUser);
+        }
+      } catch (requestError) {
+        if (isCurrent) {
+          setUser(null);
+          if (requestError.response?.status !== 401) {
+            setError(
+              requestError.response?.data?.error ||
+                requestError.message ||
+                'Unable to restore your sign-in session.'
+            );
+          }
+        }
+      } finally {
+        if (isCurrent) {
+          setIsAuthLoading(false);
+          if (!restoredUser) {
+            setIsLoadingConversations(false);
+          }
+        }
+      }
+    };
+
+    restoreSession();
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) {
+      return undefined;
+    }
+
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') {
+        setIsMobileMenuOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [isMobileMenuOpen]);
+
+  useEffect(() => {
+    if (!user) {
+      return undefined;
+    }
+
+    let isCurrent = true;
+    const loadUserConversations = async () => {
+      setIsLoadingConversations(true);
+      setError('');
+
+      try {
+        const response = await axios.get(
+          `${API_URL}/api/conversations`,
+          getAuthConfig()
+        );
+        if (!isCurrent) {
+          return;
+        }
+
+        const savedConversations = Array.isArray(response.data)
+          ? response.data
+          : [];
+        if (savedConversations.length === 0) {
+          setPendingImport(loadLocalConversations());
+          setConversations([]);
+          setActiveConversationId(null);
+        } else {
+          setPendingImport([]);
+          setConversations(savedConversations);
+          setActiveConversationId(savedConversations[0].id);
+        }
+      } catch (requestError) {
+        if (isCurrent) {
+          setError(
+            requestError.response?.data?.error ||
+              requestError.message ||
+              'Unable to load your saved chats.'
+          );
+        }
+      } finally {
+        if (isCurrent) {
+          setIsLoadingConversations(false);
+        }
+      }
+    };
+
+    loadUserConversations();
+    return () => {
+      isCurrent = false;
+    };
+  }, [user]);
 
   const toggleTheme = () => {
     const nextTheme = theme === 'dark' ? 'light' : 'dark';
     setTheme(nextTheme);
     window.localStorage.setItem('chat-theme', nextTheme);
+    setIsMobileMenuOpen(false);
   };
 
   const startNewChat = () => {
     setActiveConversationId(null);
     setMessage('');
     setError('');
+    setIsMobileMenuOpen(false);
   };
 
   const selectConversation = (conversationId) => {
     setActiveConversationId(conversationId);
-    setOpenMenuId(null);
     setMessage('');
     setError('');
-  };
-
-  const toggleConversationMenu = (conversationId) => {
-    setOpenMenuId((currentId) =>
-      currentId === conversationId ? null : conversationId
-    );
+    setIsMobileMenuOpen(false);
   };
 
   const deleteConversation = (conversationId) => {
-    setConversations((currentConversations) =>
-      currentConversations.filter(
-        (conversation) => conversation.id !== conversationId
+    axios
+      .delete(
+        `${API_URL}/api/conversations/${encodeURIComponent(conversationId)}`,
+        getAuthConfig()
       )
-    );
+      .then(() => {
+        setConversations((currentConversations) =>
+          currentConversations.filter(
+            (conversation) => conversation.id !== conversationId
+          )
+        );
 
-    if (activeConversationId === conversationId) {
+        if (activeConversationId === conversationId) {
+          setActiveConversationId(null);
+          setMessage('');
+        }
+        setIsMobileMenuOpen(false);
+      })
+      .catch((requestError) => {
+        setError(
+          requestError.response?.data?.error ||
+            requestError.message ||
+            'Unable to delete this chat.'
+        );
+      });
+  };
+
+  const importLocalConversations = async () => {
+    setError('');
+    setIsLoadingConversations(true);
+    try {
+      for (const conversation of pendingImport) {
+        await axios.put(
+          `${API_URL}/api/conversations/${encodeURIComponent(conversation.id)}`,
+          conversation,
+          getAuthConfig()
+        );
+      }
+
+      setConversations(pendingImport);
+      setActiveConversationId(pendingImport[0]?.id || null);
+      setPendingImport([]);
+      window.localStorage.removeItem(CHATS_STORAGE_KEY);
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.error ||
+          requestError.message ||
+          'Unable to import chats saved in this browser.'
+      );
+    } finally {
+      setIsLoadingConversations(false);
+    }
+  };
+
+  const continueWithoutImporting = () => {
+    setPendingImport([]);
+  };
+
+  const signOut = async () => {
+    try {
+      await axios.post(
+        `${API_URL}/api/auth/logout`,
+        {},
+        getAuthConfig()
+      );
+      setUser(null);
+      setConversations([]);
       setActiveConversationId(null);
-      setMessage('');
+      setPendingImport([]);
       setError('');
+      setIsMobileMenuOpen(false);
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.error ||
+          requestError.message ||
+          'Unable to sign out.'
+      );
+    }
+  };
+
+  const handleGoogleSignIn = async (response) => {
+    if (!response.credential) {
+      setError('Google did not return a sign-in credential.');
+      return;
     }
 
-    setOpenMenuId(null);
+    setError('');
+    try {
+      const loginResponse = await axios.post(
+        `${API_URL}/api/auth/google`,
+        { credential: response.credential },
+        getAuthConfig()
+      );
+      if (!loginResponse.data?.user?.id) {
+        throw new Error('The server did not return a valid user session.');
+      }
+
+      setIsLoadingConversations(true);
+      setUser(loginResponse.data.user);
+      setIsMobileMenuOpen(false);
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.error ||
+          requestError.message ||
+          'Unable to sign in.'
+      );
+    }
+  };
+
+  const handleGoogleSignInError = () => {
+    setError('Google sign-in failed. Please try again.');
   };
 
   const sendMessage = async (event) => {
@@ -124,31 +325,28 @@ function Chat() {
     const conversationId =
       currentConversation?.id || createConversationId();
     const timestamp = Date.now();
-
-    if (currentConversation) {
-      setConversations((currentConversations) =>
-        currentConversations
-          .map((conversation) =>
-            conversation.id === conversationId
-              ? {
-                  ...conversation,
-                  messages: [...conversation.messages, { role: 'You', text }],
-                  updatedAt: timestamp,
-                }
-              : conversation
-          )
-          .sort((first, second) => second.updatedAt - first.updatedAt)
-      );
-    } else {
-      setConversations((currentConversations) => [
-        {
+    const updatedConversation = currentConversation
+      ? {
+          ...currentConversation,
+          messages: [...currentConversation.messages, { role: 'You', text }],
+          updatedAt: timestamp,
+        }
+      : {
           id: conversationId,
           title: getConversationTitle(text),
           messages: [{ role: 'You', text }],
           updatedAt: timestamp,
-        },
-        ...currentConversations,
-      ]);
+        };
+
+    setConversations((currentConversations) =>
+      [
+        updatedConversation,
+        ...currentConversations.filter(
+          (conversation) => conversation.id !== conversationId
+        ),
+      ].sort((first, second) => second.updatedAt - first.updatedAt)
+    );
+    if (!currentConversation) {
       setActiveConversationId(conversationId);
     }
 
@@ -157,31 +355,42 @@ function Chat() {
     setIsSending(true);
 
     try {
+      await axios.put(
+        `${API_URL}/api/conversations/${encodeURIComponent(conversationId)}`,
+        updatedConversation,
+        getAuthConfig()
+      );
+
       const response = await axios.post(
         `${API_URL}/api/chat`,
         { message: text },
-        { timeout: 35000 }
+        { ...getAuthConfig(), timeout: 35000 }
       );
 
       if (typeof response.data.reply !== 'string' || !response.data.reply.trim()) {
         throw new Error('The chat service returned an empty response.');
       }
 
+      const completedConversation = {
+        ...updatedConversation,
+        messages: [
+          ...updatedConversation.messages,
+          { role: 'AI', text: response.data.reply },
+        ],
+        updatedAt: Date.now(),
+      };
       setConversations((currentConversations) =>
-        currentConversations
-          .map((conversation) =>
-            conversation.id === conversationId
-              ? {
-                  ...conversation,
-                  messages: [
-                    ...conversation.messages,
-                    { role: 'AI', text: response.data.reply },
-                  ],
-                  updatedAt: Date.now(),
-                }
-              : conversation
-          )
-          .sort((first, second) => second.updatedAt - first.updatedAt)
+        [
+          completedConversation,
+          ...currentConversations.filter(
+            (conversation) => conversation.id !== conversationId
+          ),
+        ].sort((first, second) => second.updatedAt - first.updatedAt)
+      );
+      await axios.put(
+        `${API_URL}/api/conversations/${encodeURIComponent(conversationId)}`,
+        completedConversation,
+        getAuthConfig()
       );
     } catch (requestError) {
       setError(
@@ -194,60 +403,93 @@ function Chat() {
     }
   };
 
+  if (isAuthLoading || (user && isLoadingConversations)) {
+    return (
+      <div className="app" data-theme={theme}>
+        <main className="chat chat--auth">
+          <p role="status">
+            {isAuthLoading
+              ? 'Restoring your session...'
+              : 'Loading your saved chats...'}
+          </p>
+        </main>
+      </div>
+    );
+  }
+
   return (
-    <div className="app" data-theme={theme}>
-      <aside className="chat-sidebar">
+    <div className="app" data-theme={theme} data-testid="app">
+      {isMobileMenuOpen && (
         <button
-          className="chat-sidebar__new"
+          className="chat__menu-backdrop"
           type="button"
-          onClick={startNewChat}
-          disabled={isSending}
-        >
-          + New chat
-        </button>
-        <nav className="chat-sidebar__history" aria-label="Chat history">
-          <h2>Recent chats</h2>
-          {conversations.length === 0 ? (
-            <p className="chat-sidebar__empty">No previous chats yet.</p>
-          ) : (
-            <ul className="chat-sidebar__list">
-              {conversations.map((conversation) => (
-                <li key={conversation.id}>
-                  <div className="chat-sidebar__row">
-                    <button
-                      className={`chat-sidebar__item${
-                        conversation.id === activeConversationId
-                          ? ' chat-sidebar__item--active'
-                          : ''
-                      }`}
-                      type="button"
-                      onClick={() => selectConversation(conversation.id)}
-                      disabled={isSending}
-                      aria-current={
-                        conversation.id === activeConversationId
-                          ? 'page'
-                          : undefined
-                      }
-                      title={conversation.title}
-                    >
-                      {conversation.title}
-                    </button>
-                    <button
-                      className="chat-sidebar__menu-button"
-                      type="button"
-                      onClick={() => toggleConversationMenu(conversation.id)}
-                      disabled={isSending}
-                      aria-label={`Options for ${conversation.title}`}
-                      aria-expanded={openMenuId === conversation.id}
-                    >
-                      <span aria-hidden="true">&#8942;</span>
-                    </button>
-                    {openMenuId === conversation.id && (
-                      <div className="chat-sidebar__menu">
+          aria-label="Close menu"
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+      )}
+      {!user ? (
+        <main className="chat chat--auth">
+          <h1>AI Chat</h1>
+          <p>Sign in with Google to access your saved conversations.</p>
+          {error && (
+            <p className="chat__error" role="alert">
+              {error}
+            </p>
+          )}
+          <GoogleLogin
+            onSuccess={handleGoogleSignIn}
+            onError={handleGoogleSignInError}
+          />
+        </main>
+      ) : (
+        <>
+          <aside
+            id="mobile-chat-menu"
+            className={`chat-sidebar${
+              isMobileMenuOpen ? ' chat-sidebar--open' : ''
+            }`}
+            aria-label="Chat menu"
+          >
+            <button
+              className="chat-sidebar__new"
+              type="button"
+              onClick={startNewChat}
+              disabled={isSending}
+            >
+              + New chat
+            </button>
+            <nav className="chat-sidebar__history" aria-label="Chat history">
+              <h2>Recent chats</h2>
+              {conversations.length === 0 ? (
+                <p className="chat-sidebar__empty">No previous chats yet.</p>
+              ) : (
+                <ul className="chat-sidebar__list">
+                  {conversations.map((conversation) => (
+                    <li key={conversation.id}>
+                      <div className="chat-sidebar__row">
+                        <button
+                          className={`chat-sidebar__item${
+                            conversation.id === activeConversationId
+                              ? ' chat-sidebar__item--active'
+                              : ''
+                          }`}
+                          type="button"
+                          onClick={() => selectConversation(conversation.id)}
+                          disabled={isSending}
+                          aria-current={
+                            conversation.id === activeConversationId
+                              ? 'page'
+                              : undefined
+                          }
+                          title={conversation.title}
+                        >
+                          {conversation.title}
+                        </button>
                         <button
                           className="chat-sidebar__delete"
                           type="button"
                           onClick={() => deleteConversation(conversation.id)}
+                          disabled={isSending}
                           aria-label={`Delete ${conversation.title}`}
                           title="Delete chat"
                         >
@@ -269,76 +511,143 @@ function Chat() {
                           </svg>
                         </button>
                       </div>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </nav>
-        <button
-          className="chat-sidebar__theme-toggle"
-          type="button"
-          onClick={toggleTheme}
-          aria-label={`Switch to ${theme === 'dark' ? 'day' : 'night'} mode`}
-          aria-pressed={theme === 'dark'}
-        >
-          {theme === 'dark' ? 'Day mode' : 'Night mode'}
-        </button>
-      </aside>
-      <main className="chat">
-        <header className="chat__header">
-          <div>
-            <h1>AI Chat</h1>
-            <p>Ask a question to get started.</p>
-          </div>
-        </header>
-
-        <section
-          className="chat__messages"
-          aria-label="Conversation"
-          aria-live="polite"
-        >
-          {messages.length === 0 && (
-            <p className="chat__empty">Your conversation will appear here.</p>
-          )}
-          {messages.map((item, index) => (
-            <article
-              className={`chat__message chat__message--${item.role.toLowerCase()}`}
-              key={`${index}-${item.role}`}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </nav>
+            <button
+              className="chat-sidebar__theme-toggle"
+              type="button"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === 'dark' ? 'day' : 'night'} mode`}
+              aria-pressed={theme === 'dark'}
             >
-              <strong>{item.role}</strong>
-              <p>{item.text}</p>
-            </article>
-          ))}
-          {isSending && <p className="chat__status">AI is thinking...</p>}
-        </section>
+              {theme === 'dark' ? 'Day mode' : 'Night mode'}
+            </button>
+          </aside>
+          <main className="chat">
+            <header className="chat__header">
+              <div>
+                <h1>AI Chat</h1>
+                <p>Ask a question to get started.</p>
+              </div>
+              <div className="chat__header-actions">
+                <button
+                  className="chat__mobile-menu-toggle"
+                  type="button"
+                  onClick={() => setIsMobileMenuOpen((isOpen) => !isOpen)}
+                  aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
+                  aria-expanded={isMobileMenuOpen}
+                  aria-controls="mobile-chat-menu"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    width="22"
+                    height="22"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  >
+                    <path d="M4 6h16M4 12h16M4 18h16" />
+                  </svg>
+                </button>
+                <button
+                  className="chat__sign-out"
+                  type="button"
+                  onClick={signOut}
+                  disabled={isSending || isLoadingConversations}
+                >
+                  Sign out
+                </button>
+              </div>
+            </header>
 
-        {error && (
-          <p className="chat__error" role="alert">
-            {error}
-          </p>
-        )}
+            {pendingImport.length > 0 && (
+              <div className="chat__import-notice">
+                <p>
+                  Found {pendingImport.length} chat
+                  {pendingImport.length === 1 ? '' : 's'} saved in this browser.
+                  Import them into this Google account?
+                </p>
+                <button
+                  type="button"
+                  onClick={importLocalConversations}
+                  disabled={isLoadingConversations}
+                >
+                  Import chats
+                </button>
+                <button type="button" onClick={continueWithoutImporting}>
+                  Keep them on this device
+                </button>
+              </div>
+            )}
 
-        <form className="chat__form" onSubmit={sendMessage}>
-          <label className="chat__sr-only" htmlFor="chat-message">
-            Type a message
-          </label>
-          <input
-            id="chat-message"
-            type="text"
-            value={message}
-            onChange={(event) => setMessage(event.target.value)}
-            placeholder="Type a message..."
-            autoComplete="off"
-            maxLength={4000}
-            disabled={isSending}
-          />
-          <button type="submit" disabled={isSending || !message.trim()}>
-            {isSending ? 'Sending...' : 'Send'}
-          </button>
-        </form>
-      </main>
+            <section
+              className="chat__messages"
+              aria-label="Conversation"
+              aria-live="polite"
+            >
+              {isLoadingConversations ? (
+                <p className="chat__empty">Loading your saved chats...</p>
+              ) : messages.length === 0 ? (
+                <p className="chat__empty">
+                  Your conversation will appear here.
+                </p>
+              ) : null}
+              {messages.map((item, index) => (
+                <article
+                  className={`chat__message chat__message--${item.role.toLowerCase()}`}
+                  key={`${index}-${item.role}`}
+                >
+                  <strong>{item.role}</strong>
+                  <p>{item.text}</p>
+                </article>
+              ))}
+              {isSending && (
+                <p className="chat__status">AI is thinking...</p>
+              )}
+            </section>
+
+            {error && (
+              <p className="chat__error" role="alert">
+                {error}
+              </p>
+            )}
+
+            <form className="chat__form" onSubmit={sendMessage}>
+              <label className="chat__sr-only" htmlFor="chat-message">
+                Type a message
+              </label>
+              <input
+                id="chat-message"
+                type="text"
+                value={message}
+                onChange={(event) => setMessage(event.target.value)}
+                placeholder="Type a message..."
+                autoComplete="off"
+                maxLength={4000}
+                disabled={
+                  isSending || isLoadingConversations || !!pendingImport.length
+                }
+              />
+              <button
+                type="submit"
+                disabled={
+                  isSending ||
+                  isLoadingConversations ||
+                  !!pendingImport.length ||
+                  !message.trim()
+                }
+              >
+                {isSending ? 'Sending...' : 'Send'}
+              </button>
+            </form>
+          </main>
+        </>
+      )}
     </div>
   );
 }

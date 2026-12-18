@@ -3,6 +3,9 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
+const cookieParser = require("cookie-parser");
+const requireDatabase = require("./middleware/requireDatabase");
+const requireSession = require("./middleware/requireSession");
 
 const app = express();
 const port = process.env.PORT || 5000;
@@ -28,11 +31,13 @@ app.use(
         isAllowed
       );
     },
-    methods: ["GET", "POST"],
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "DELETE"],
     allowedHeaders: ["Content-Type"],
   })
 );
-app.use(express.json({ limit: "32kb" }));
+app.use(express.json({ limit: "2mb" }));
+app.use(cookieParser());
 
 app.get("/", (req, res) => {
   res.send("Server is running!");
@@ -42,7 +47,14 @@ app.get("/healthz", (req, res) => {
   res.status(200).json({ status: "ok" });
 });
 
-app.use("/api/chat", require("./routes/chat"));
+app.use("/api/auth", require("./routes/auth"));
+app.use("/api/chat", requireSession, require("./routes/chat"));
+app.use(
+  "/api/conversations",
+  requireSession,
+  requireDatabase,
+  require("./routes/conversations")
+);
 
 app.use((err, req, res, next) => {
   if (res.headersSent) {
