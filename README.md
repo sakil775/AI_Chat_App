@@ -16,13 +16,15 @@ The backend exposes `GET /healthz`, `POST /api/auth/google`, `GET /api/auth/me`,
 Deploy the backend and frontend as separate Vercel projects from this repository:
 
 1. **Backend project:** set the Root Directory to `backend`. Add `GROQ_API_KEY`, `GOOGLE_CLIENT_ID`, `MONGODB_URI`, and a stable `SESSION_SECRET`; optionally set `GROQ_MODEL`. Set `FRONTEND_ORIGIN` to the exact deployed frontend origin, without a trailing slash. Multiple allowed origins can be comma-separated.
-2. **Frontend project:** set the Root Directory to `frontend`. Set `REACT_APP_API_URL` to the deployed backend origin and `REACT_APP_GOOGLE_CLIENT_ID` to the same OAuth client ID. These are build-time variables; redeploy after changing them. Add the deployed frontend origin to the Google OAuth client's authorized JavaScript origins.
+2. **Frontend project:** set the Root Directory to `frontend`. Set `REACT_APP_API_URL` to the deployed backend origin, `REACT_APP_GOOGLE_CLIENT_ID` to the same OAuth client ID, and `REACT_APP_SITE_URL` to the deployed frontend's canonical public URL (for example, `https://your-app.vercel.app`, with no trailing slash). These are build-time variables; redeploy after changing them. Add the deployed frontend origin to the Google OAuth client's authorized JavaScript origins.
 3. Deploy the backend first, then set the frontend's API URL and deploy the frontend.
 4. Confirm the backend responds with `{"status":"ok"}` at `/healthz`, then send a test message through the deployed frontend.
 
 Never put `GROQ_API_KEY` in a `REACT_APP_*` variable or commit real `.env` files. The browser sends requests directly to the backend; the backend's CORS allowlist must include the frontend's exact origin.
 
 If Google sign-in shows `Network Error` only on Vercel, check the deployed frontend's `REACT_APP_API_URL` points to the public backend URL (not `localhost`), and the backend's `FRONTEND_ORIGIN` exactly matches the deployed frontend origin, including `https://` and any `www` or preview subdomain. Set `GOOGLE_CLIENT_ID`, `MONGODB_URI`, and `SESSION_SECRET` on the backend, and the same Google client ID in the frontend's `REACT_APP_GOOGLE_CLIENT_ID`. Redeploy after changing environment variables. The browser must be able to reach the backend's `/healthz` endpoint.
+
+The app's link-preview metadata uses the custom `public/app-icon.png`. Set `REACT_APP_SITE_URL` to the production frontend URL before building/deploying so Open Graph and Twitter metadata point to an absolute, publicly reachable image URL.
 
 ## Operational notes
 
