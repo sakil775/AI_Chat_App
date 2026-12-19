@@ -462,6 +462,28 @@ function Chat() {
             }`}
             aria-label="Chat menu"
           >
+            {isMobileMenuOpen && (
+              <button
+                className="chat-sidebar__close"
+                type="button"
+                onClick={() => setIsMobileMenuOpen(false)}
+                aria-label="Close menu"
+                title="Close menu"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  width="22"
+                  height="22"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                >
+                  <path d="m6 6 12 12M18 6 6 18" />
+                </svg>
+              </button>
+            )}
             <button
               className="chat-sidebar__new"
               type="button"
@@ -545,27 +567,29 @@ function Chat() {
                 <p>Ask a question to get started.</p>
               </div>
               <div className="chat__header-actions">
-                <button
-                  className="chat__mobile-menu-toggle"
-                  type="button"
-                  onClick={() => setIsMobileMenuOpen((isOpen) => !isOpen)}
-                  aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
-                  aria-expanded={isMobileMenuOpen}
-                  aria-controls="mobile-chat-menu"
-                >
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    width="22"
-                    height="22"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
+                {!isMobileMenuOpen && (
+                  <button
+                    className="chat__mobile-menu-toggle"
+                    type="button"
+                    onClick={() => setIsMobileMenuOpen(true)}
+                    aria-label="Open menu"
+                    aria-expanded="false"
+                    aria-controls="mobile-chat-menu"
                   >
-                    <path d="M4 6h16M4 12h16M4 18h16" />
-                  </svg>
-                </button>
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      width="22"
+                      height="22"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    >
+                      <path d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                  </button>
+                )}
                 <button
                   className="chat__sign-out"
                   type="button"

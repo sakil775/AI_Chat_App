@@ -165,6 +165,10 @@ test('mobile menu keeps sign-out in the header', async () => {
 
   const menu = screen.getByRole('complementary', { name: 'Chat menu' });
   expect(
+    screen.queryByRole('button', { name: 'Open menu' })
+  ).not.toBeInTheDocument();
+  const closeButton = within(menu).getByRole('button', { name: 'Close menu' });
+  expect(
     within(menu).getByRole('button', { name: /\+ new chat/i })
   ).toBeInTheDocument();
   expect(
@@ -177,6 +181,15 @@ test('mobile menu keeps sign-out in the header', async () => {
     within(menu).queryByRole('button', { name: 'Sign out' })
   ).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+
+  fireEvent.click(closeButton);
+
+  expect(
+    screen.getByRole('button', { name: 'Open menu' })
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'Close menu' })
+  ).not.toBeInTheDocument();
 });
 
 test('toggles and remembers the selected theme', async () => {

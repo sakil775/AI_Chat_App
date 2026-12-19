@@ -64,6 +64,10 @@
   display: none;
 }
 
+.chat-sidebar__close {
+  display: none;
+}
+
 .chat-sidebar__new {
   flex: 0 0 auto;
   padding: 11px 14px;
@@ -398,9 +402,29 @@
     height: 100dvh;
     max-height: none;
     gap: 16px;
-    padding: 24px 16px;
+    padding: 68px 16px 24px;
     overflow-y: auto;
     border-radius: 0 12px 12px 0;
+  }
+
+  .chat-sidebar__close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    place-items: center;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .chat-sidebar__close:hover {
+    background: var(--message-ai);
   }
 
   .chat__menu-backdrop {
