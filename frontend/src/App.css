@@ -202,6 +202,13 @@
   margin: 0;
 }
 
+.chat__app-icon {
+  display: block;
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+}
+
 .chat--auth p {
   color: var(--muted);
 }

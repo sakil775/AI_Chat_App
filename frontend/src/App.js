@@ -9,7 +9,12 @@ function App() {
     return (
       <div className="app">
         <main className="chat chat--auth">
-          <h1>AI Chat</h1>
+          <img
+            className="chat__app-icon"
+            src={`${process.env.PUBLIC_URL}/logo.svg`}
+            alt="AI Chat APP icon"
+          />
+          <h1>AI Chat APP</h1>
           <p role="alert">
             Google sign-in is not configured. Set REACT_APP_GOOGLE_CLIENT_ID
             and restart the frontend.

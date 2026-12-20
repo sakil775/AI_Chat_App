@@ -69,7 +69,13 @@ async function signIn() {
 test('waits for session restore before showing the sign-in screen', async () => {
   render(<App />);
   await screen.findByRole('button', { name: 'Sign in with Google' });
-  expect(screen.getByRole('heading', { name: /ai chat/i })).toBeInTheDocument();
+  expect(
+    screen.getByRole('heading', { name: 'AI Chat APP' })
+  ).toBeInTheDocument();
+  expect(screen.getByRole('img', { name: 'AI Chat APP icon' })).toHaveAttribute(
+    'src',
+    '/logo.svg'
+  );
   expect(
     screen.getByRole('button', { name: 'Sign in with Google' })
   ).toBeInTheDocument();
@@ -91,6 +97,23 @@ test('explains backend URL and CORS setup when auth requests fail on the network
 
   expect(
     await screen.findByText(/set REACT_APP_API_URL to the deployed backend URL/i)
+  ).toBeInTheDocument();
+});
+
+test('keeps sign-in available without a backend warning when session restore fails', async () => {
+  axios.get.mockRejectedValue({
+    code: 'ERR_NETWORK',
+    message: 'Network Error',
+  });
+
+  render(<App />);
+
+  await screen.findByRole('button', { name: 'Sign in with Google' });
+  expect(
+    screen.queryByRole('alert')
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole('heading', { name: 'AI Chat APP' })
   ).toBeInTheDocument();
 });
 

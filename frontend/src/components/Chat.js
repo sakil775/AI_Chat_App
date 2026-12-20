@@ -97,17 +97,9 @@ function Chat() {
         if (isCurrent) {
           setUser(restoredUser);
         }
-      } catch (requestError) {
+      } catch {
         if (isCurrent) {
           setUser(null);
-          if (requestError.response?.status !== 401) {
-            setError(
-              getRequestErrorMessage(
-                requestError,
-                'Unable to restore your sign-in session.'
-              )
-            );
-          }
         }
       } finally {
         if (isCurrent) {
@@ -441,7 +433,12 @@ function Chat() {
       )}
       {!user ? (
         <main className="chat chat--auth">
-          <h1>AI Chat</h1>
+          <img
+            className="chat__app-icon"
+            src={`${process.env.PUBLIC_URL}/logo.svg`}
+            alt="AI Chat APP icon"
+          />
+          <h1>AI Chat APP</h1>
           <p>Sign in with Google to access your saved conversations.</p>
           {error && (
             <p className="chat__error" role="alert">
@@ -563,7 +560,7 @@ function Chat() {
           <main className="chat">
             <header className="chat__header">
               <div>
-                <h1>AI Chat</h1>
+                <h1>AI Chat APP</h1>
                 <p>Ask a question to get started.</p>
               </div>
               <div className="chat__header-actions">
