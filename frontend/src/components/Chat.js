@@ -206,6 +206,16 @@ function Chat() {
   };
 
   const deleteConversation = (conversationId) => {
+    const conversation = conversations.find(
+      (item) => item.id === conversationId
+    );
+    if (
+      !conversation ||
+      !window.confirm(`Delete "${conversation.title}"? This cannot be undone.`)
+    ) {
+      return;
+    }
+
     axios
       .delete(
         `${API_URL}/api/conversations/${encodeURIComponent(conversationId)}`,
@@ -436,9 +446,9 @@ function Chat() {
           <img
             className="chat__app-icon"
             src={`${process.env.PUBLIC_URL}/logo.svg`}
-            alt="AI Chat APP icon"
+            alt="AI Chat App icon"
           />
-          <h1>AI Chat APP</h1>
+          <h1>AI Chat App</h1>
           <p>Sign in with Google to access your saved conversations.</p>
           {error && (
             <p className="chat__error" role="alert">
@@ -560,7 +570,7 @@ function Chat() {
           <main className="chat">
             <header className="chat__header">
               <div>
-                <h1>AI Chat APP</h1>
+                <h1>AI Chat App</h1>
                 <p>Ask a question to get started.</p>
               </div>
               <div className="chat__header-actions">

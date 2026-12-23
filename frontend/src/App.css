@@ -448,6 +448,7 @@
   }
 
   .chat__mobile-menu-toggle {
+    box-sizing: border-box;
     position: static;
     display: grid;
     width: 42px;
@@ -475,7 +476,10 @@
   }
 
   .chat__sign-out {
+    box-sizing: border-box;
     display: block;
+    height: 42px;
+    padding: 0 12px;
   }
 
   .chat-sidebar__history h2 {

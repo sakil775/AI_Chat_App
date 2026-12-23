@@ -70,9 +70,9 @@ test('waits for session restore before showing the sign-in screen', async () => 
   render(<App />);
   await screen.findByRole('button', { name: 'Sign in with Google' });
   expect(
-    screen.getByRole('heading', { name: 'AI Chat APP' })
+    screen.getByRole('heading', { name: 'AI Chat App' })
   ).toBeInTheDocument();
-  expect(screen.getByRole('img', { name: 'AI Chat APP icon' })).toHaveAttribute(
+  expect(screen.getByRole('img', { name: 'AI Chat App icon' })).toHaveAttribute(
     'src',
     '/logo.svg'
   );
@@ -113,7 +113,7 @@ test('keeps sign-in available without a backend warning when session restore fai
     screen.queryByRole('alert')
   ).not.toBeInTheDocument();
   expect(
-    screen.getByRole('heading', { name: 'AI Chat APP' })
+    screen.getByRole('heading', { name: 'AI Chat App' })
   ).toBeInTheDocument();
 });
 
@@ -295,6 +295,9 @@ test('starts a new chat and reopens a saved conversation', async () => {
 });
 
 test('shows a delete button for a saved chat and deletes it', async () => {
+  const confirmSpy = jest
+    .spyOn(window, 'confirm')
+    .mockReturnValue(true);
   axios.get.mockImplementation((url) =>
     url.endsWith('/api/auth/me')
       ? Promise.reject({
@@ -322,6 +325,9 @@ test('shows a delete button for a saved chat and deletes it', async () => {
     screen.getByRole('button', { name: 'Delete Chat to delete' })
   );
 
+  expect(window.confirm).toHaveBeenCalledWith(
+    'Delete "Chat to delete"? This cannot be undone.'
+  );
   await waitFor(() => {
     expect(screen.queryByText('Chat to delete')).not.toBeInTheDocument();
   });
@@ -329,6 +335,47 @@ test('shows a delete button for a saved chat and deletes it', async () => {
     'http://localhost:5000/api/conversations/chat-one',
     { withCredentials: true }
   );
+  confirmSpy.mockRestore();
+});
+
+test('keeps a chat when the user cancels the delete confirmation', async () => {
+  const confirmSpy = jest
+    .spyOn(window, 'confirm')
+    .mockReturnValue(false);
+  axios.get.mockImplementation((url) =>
+    url.endsWith('/api/auth/me')
+      ? Promise.reject({
+          response: { status: 401, data: { error: 'Sign in to continue.' } },
+        })
+      : Promise.resolve({
+          data: [
+            {
+              id: 'chat-one',
+              title: 'Keep this chat',
+              messages: [{ role: 'You', text: 'Keep this chat' }],
+              updatedAt: 1,
+            },
+          ],
+        })
+  );
+  render(<App />);
+  await screen.findByRole('button', { name: 'Sign in with Google' });
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Sign in with Google' })
+  );
+
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Delete Keep this chat' })
+  );
+
+  expect(window.confirm).toHaveBeenCalledWith(
+    'Delete "Keep this chat"? This cannot be undone.'
+  );
+  expect(
+    screen.getByRole('button', { name: 'Keep this chat' })
+  ).toBeInTheDocument();
+  expect(axios.delete).not.toHaveBeenCalled();
+  confirmSpy.mockRestore();
 });
 
 test('offers browser history import into the signed-in account', async () => {
