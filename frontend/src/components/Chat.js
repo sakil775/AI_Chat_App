@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { GoogleLogin } from '@react-oauth/google';
+import Markdown from 'markdown-to-jsx';
 
 const API_URL =
   process.env.REACT_APP_API_URL ||
   (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5000');
 const CHATS_STORAGE_KEY = 'chat-conversations';
+const MARKDOWN_OPTIONS = { disableParsingRawHTML: true };
 
 function getRequestErrorMessage(requestError, fallback) {
   if (requestError.response?.data?.error) {
@@ -646,7 +648,15 @@ function Chat() {
                   key={`${index}-${item.role}`}
                 >
                   <strong>{item.role}</strong>
-                  <p>{item.text}</p>
+                  <div className="chat__message-content">
+                    {item.role.toLowerCase() === 'ai' ? (
+                      <Markdown options={MARKDOWN_OPTIONS}>
+                        {item.text}
+                      </Markdown>
+                    ) : (
+                      <p>{item.text}</p>
+                    )}
+                  </div>
                 </article>
               ))}
               {isSending && (

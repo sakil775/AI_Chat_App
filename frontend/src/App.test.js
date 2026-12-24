@@ -268,6 +268,56 @@ test('sends a message and displays the AI response', async () => {
   expect(axios.put).toHaveBeenCalledTimes(2);
 });
 
+test('renders assistant Markdown without interpreting raw HTML', async () => {
+  const reply = [
+    '## Quick Recap',
+    '',
+    '**Groq AI model** lets you run models through an API.',
+    '',
+    '| Item | Meaning |',
+    '| --- | --- |',
+    '| SDK | `groq` |',
+    '',
+    '- Add an API key',
+    '- Test a prompt',
+    '',
+    '```bash',
+    'pip install groq',
+    '```',
+    '',
+    '<img src="x" onerror="alert(1)">',
+  ].join('\n');
+  axios.post.mockImplementation((url) =>
+    url.endsWith('/api/auth/google')
+      ? Promise.resolve({
+          data: {
+            user: {
+              id: 'test-user',
+              email: 'test@example.com',
+              name: 'Test User',
+            },
+          },
+        })
+      : Promise.resolve({ data: { reply } })
+  );
+  render(<App />);
+  await signIn();
+
+  fireEvent.change(screen.getByLabelText(/type a message/i), {
+    target: { value: 'How do I set up Groq?' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: /send/i }));
+
+  expect(
+    await screen.findByRole('heading', { name: 'Quick Recap' })
+  ).toBeInTheDocument();
+  expect(screen.getByText('Groq AI model')).toBeInTheDocument();
+  expect(screen.getByRole('table')).toBeInTheDocument();
+  expect(screen.getByText('pip install groq')).toBeInTheDocument();
+  expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  expect(screen.getByText(/<img src="x"/)).toBeInTheDocument();
+});
+
 test('starts a new chat and reopens a saved conversation', async () => {
   render(<App />);
   await signIn();

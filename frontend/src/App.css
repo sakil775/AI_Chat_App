@@ -306,10 +306,101 @@
   overflow-wrap: anywhere;
 }
 
-.chat__message strong {
+.chat__message > strong {
   display: block;
   margin-bottom: 4px;
   font-size: 0.8rem;
+}
+
+.chat__message-content > :first-child {
+  margin-top: 0;
+}
+
+.chat__message-content > :last-child {
+  margin-bottom: 0;
+}
+
+.chat__message-content p,
+.chat__message-content ul,
+.chat__message-content ol,
+.chat__message-content blockquote,
+.chat__message-content pre,
+.chat__message-content table {
+  margin-top: 0;
+  margin-bottom: 0.75em;
+}
+
+.chat__message-content ul,
+.chat__message-content ol {
+  padding-left: 1.5em;
+}
+
+.chat__message-content h1,
+.chat__message-content h2,
+.chat__message-content h3,
+.chat__message-content h4,
+.chat__message-content h5,
+.chat__message-content h6 {
+  margin: 1em 0 0.5em;
+  line-height: 1.3;
+}
+
+.chat__message-content h1 {
+  font-size: 1.4em;
+}
+
+.chat__message-content h2 {
+  font-size: 1.25em;
+}
+
+.chat__message-content h3 {
+  font-size: 1.1em;
+}
+
+.chat__message-content pre {
+  max-width: 100%;
+  padding: 12px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--page-bg);
+}
+
+.chat__message-content code {
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+  background: var(--page-bg);
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+.chat__message-content pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.chat__message-content blockquote {
+  padding-left: 12px;
+  border-left: 3px solid var(--border);
+  color: var(--muted);
+}
+
+.chat__message-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.chat__message-content th,
+.chat__message-content td {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  text-align: left;
+}
+
+.chat__message-content a {
+  color: var(--focus);
 }
 
 .chat__message--you {
