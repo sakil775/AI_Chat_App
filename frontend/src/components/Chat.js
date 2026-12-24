@@ -75,6 +75,7 @@ function Chat() {
   const [isLoadingConversations, setIsLoadingConversations] = useState(true);
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState('');
+  const [copiedMessageKey, setCopiedMessageKey] = useState(null);
   const [theme, setTheme] = useState(() =>
     window.localStorage.getItem('chat-theme') === 'dark' ? 'dark' : 'light'
   );
@@ -84,6 +85,17 @@ function Chat() {
       (conversation) => conversation.id === activeConversationId
     ) || null;
   const messages = activeConversation?.messages || [];
+
+  const copyMessage = async (text, messageKey) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedMessageKey(messageKey);
+    } catch {
+      setError(
+        'Could not copy this message. Check clipboard permissions and try again.'
+      );
+    }
+  };
 
   useEffect(() => {
     let isCurrent = true;
@@ -642,23 +654,68 @@ function Chat() {
                   Your conversation will appear here.
                 </p>
               ) : null}
-              {messages.map((item, index) => (
-                <article
-                  className={`chat__message chat__message--${item.role.toLowerCase()}`}
-                  key={`${index}-${item.role}`}
-                >
-                  <strong>{item.role}</strong>
-                  <div className="chat__message-content">
-                    {item.role.toLowerCase() === 'ai' ? (
-                      <Markdown options={MARKDOWN_OPTIONS}>
-                        {item.text}
-                      </Markdown>
-                    ) : (
-                      <p>{item.text}</p>
-                    )}
-                  </div>
-                </article>
-              ))}
+              {messages.map((item, index) => {
+                const messageKey = `${activeConversationId}-${index}-${item.role}`;
+                const isCopied = copiedMessageKey === messageKey;
+
+                return (
+                  <article
+                    className={`chat__message chat__message--${item.role.toLowerCase()}`}
+                    key={`${index}-${item.role}`}
+                  >
+                    <div className="chat__message-header">
+                      <strong>{item.role}</strong>
+                      <button
+                        className="chat__message-copy"
+                        type="button"
+                        aria-label={`${isCopied ? 'Copied' : 'Copy'} ${item.role} message`}
+                        title={isCopied ? 'Copied' : 'Copy message'}
+                        onClick={() => copyMessage(item.text, messageKey)}
+                      >
+                        {isCopied ? (
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            width="18"
+                            height="18"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="m5 12 4 4L19 6" />
+                          </svg>
+                        ) : (
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            width="18"
+                            height="18"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <rect x="8" y="8" width="13" height="13" rx="2" />
+                            <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
+                          </svg>
+                        )}
+                      </button>
+                    </div>
+                    <div className="chat__message-content">
+                      {item.role.toLowerCase() === 'ai' ? (
+                        <Markdown options={MARKDOWN_OPTIONS}>
+                          {item.text}
+                        </Markdown>
+                      ) : (
+                        <p>{item.text}</p>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
               {isSending && (
                 <p className="chat__status">AI is thinking...</p>
               )}

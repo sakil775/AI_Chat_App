@@ -318,6 +318,46 @@ test('renders assistant Markdown without interpreting raw HTML', async () => {
   expect(screen.getByText(/<img src="x"/)).toBeInTheDocument();
 });
 
+test('copies each message and confirms the copied message', async () => {
+  const writeText = jest.fn().mockResolvedValue();
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText },
+  });
+  axios.post.mockImplementation((url) =>
+    url.endsWith('/api/auth/google')
+      ? Promise.resolve({
+          data: {
+            user: {
+              id: 'test-user',
+              email: 'test@example.com',
+              name: 'Test User',
+            },
+          },
+        })
+      : Promise.resolve({ data: { reply: 'AI response to copy.' } })
+  );
+  render(<App />);
+  await signIn();
+
+  fireEvent.change(screen.getByLabelText(/type a message/i), {
+    target: { value: 'User message to copy.' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: /send/i }));
+  await screen.findByText('AI response to copy.');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Copy You message' }));
+  expect(
+    await screen.findByRole('button', { name: 'Copied You message' })
+  ).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Copy AI message' }));
+  expect(
+    await screen.findByRole('button', { name: 'Copied AI message' })
+  ).toBeInTheDocument();
+  expect(writeText).toHaveBeenNthCalledWith(1, 'User message to copy.');
+  expect(writeText).toHaveBeenNthCalledWith(2, 'AI response to copy.');
+});
+
 test('starts a new chat and reopens a saved conversation', async () => {
   render(<App />);
   await signIn();

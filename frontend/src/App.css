@@ -306,10 +306,41 @@
   overflow-wrap: anywhere;
 }
 
-.chat__message > strong {
-  display: block;
+.chat__message-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin-bottom: 4px;
+}
+
+.chat__message-header strong {
+  display: block;
   font-size: 0.8rem;
+}
+
+.chat__message-copy {
+  display: grid;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.chat__message-copy:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.chat__message-copy:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .chat__message-content > :first-child {
