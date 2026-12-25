@@ -198,7 +198,7 @@ test('mobile menu keeps sign-out in the header', async () => {
     within(menu).getByRole('navigation', { name: 'Chat history' })
   ).toBeInTheDocument();
   expect(
-    within(menu).getByRole('button', { name: /switch to night mode/i })
+    within(menu).getByRole('button', { name: 'Change theme' })
   ).toBeInTheDocument();
   expect(
     within(menu).queryByRole('button', { name: 'Sign out' })
@@ -219,7 +219,7 @@ test('toggles and remembers the selected theme', async () => {
   const { unmount } = render(<App />);
   await signIn();
 
-  fireEvent.click(screen.getByRole('button', { name: /switch to night mode/i }));
+  fireEvent.click(screen.getByRole('button', { name: 'Change theme' }));
   expect(screen.getByTestId('app')).toHaveAttribute('data-theme', 'dark');
   expect(window.localStorage.getItem('chat-theme')).toBe('dark');
 

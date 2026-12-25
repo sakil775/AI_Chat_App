@@ -575,10 +575,10 @@ function Chat() {
               className="chat-sidebar__theme-toggle"
               type="button"
               onClick={toggleTheme}
-              aria-label={`Switch to ${theme === 'dark' ? 'day' : 'night'} mode`}
+              aria-label="Change theme"
               aria-pressed={theme === 'dark'}
             >
-              {theme === 'dark' ? 'Day mode' : 'Night mode'}
+              Change theme
             </button>
           </aside>
           <main className="chat">
