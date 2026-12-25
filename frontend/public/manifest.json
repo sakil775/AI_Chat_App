@@ -1,20 +1,20 @@
 {
-  "short_name": "AI Chat App",
-  "name": "AI Chat App",
+  "short_name": "Qurtuba",
+  "name": "Qurtuba",
   "icons": [
     {
-      "src": "logo.svg?v=2",
+      "src": "app-icon.svg?v=3",
       "sizes": "any",
       "type": "image/svg+xml"
     },
     {
-      "src": "app-icon.png?v=2",
+      "src": "app-icon.png?v=3",
       "sizes": "512x512",
       "type": "image/png"
     }
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#f3f5f8",
-  "background_color": "#f3f5f8"
+  "theme_color": "#0F4C4C",
+  "background_color": "#F0F5F2"
 }

@@ -12,9 +12,9 @@ function App() {
           <img
             className="chat__app-icon"
             src={`${process.env.PUBLIC_URL}/logo.svg`}
-            alt="AI Chat App icon"
+            alt="Qurtuba icon"
           />
-          <h1>AI Chat App</h1>
+          <h1>Qurtuba</h1>
           <p role="alert">
             Google sign-in is not configured. Set REACT_APP_GOOGLE_CLIENT_ID
             and restart the frontend.

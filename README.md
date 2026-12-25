@@ -1,4 +1,4 @@
-# AI Chat App
+# Qurtuba
 
 ## Local development
 

@@ -1,24 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Qurtuba Logo">
   <defs>
-    <linearGradient id="bg-grad" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#6366F1" />
-      <stop offset="100%" stop-color="#8B5CF6" />
+    
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F4C4C" />
+      <stop offset="100%" stop-color="#062626" />
     </linearGradient>
-    <linearGradient id="sparkle-grad" x1="40" y1="30" x2="80" y2="75" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="100%" stop-color="#E0E7FF" />
+
+    
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6D365" />
+      <stop offset="100%" stop-color="#D49B38" />
     </linearGradient>
   </defs>
 
   
-  <rect x="6" y="6" width="108" height="108" rx="28" fill="url(#bg-grad)" />
+  <rect x="8" y="8" width="224" height="224" rx="48" fill="url(#bgGrad)" />
 
   
-  <path d="M32 38C32 32.4772 36.4772 28 42 28H78C83.5228 28 88 32.4772 88 38V68C88 73.5228 83.5228 78 78 78H52L36 91V78C33.7909 78 32 76.2091 32 74V38Z" fill="#FFFFFF" fill-opacity="0.16" stroke="#FFFFFF" stroke-width="3.5" stroke-linejoin="round" />
+  <rect x="20" y="20" width="200" height="200" rx="38" fill="none" stroke="url(#goldGrad)" stroke-width="1.5" opacity="0.35" />
 
   
-  <path d="M60 39L63.8 49.2L74 53L63.8 56.8L60 67L56.2 56.8L46 53L56.2 49.2L60 39Z" fill="url(#sparkle-grad)" />
+  <g transform="translate(120, 120)">
+    <rect x="-56" y="-56" width="112" height="112" rx="6" fill="none" stroke="url(#goldGrad)" stroke-width="4" />
+    <rect x="-56" y="-56" width="112" height="112" rx="6" fill="none" stroke="url(#goldGrad)" stroke-width="4" transform="rotate(45)" />
+  </g>
 
   
-  <path d="M74 37L75.4 40.6L79 42L75.4 43.4L74 47L72.6 43.4L69 42L72.6 40.6L74 37Z" fill="#C7D2FE" />
+  <path d="M 88 158
+       V 126
+       A 34 34 0 1 1 152 126
+       V 158" fill="none" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
+
+  
+  <line x1="78" y1="158" x2="162" y2="158" stroke="url(#goldGrad)" stroke-width="3.5" stroke-linecap="round" />
+
+  
+  <circle cx="120" cy="126" r="7" fill="url(#goldGrad)" />
 </svg>

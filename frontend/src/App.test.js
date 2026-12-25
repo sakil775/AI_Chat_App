@@ -70,9 +70,9 @@ test('waits for session restore before showing the sign-in screen', async () => 
   render(<App />);
   await screen.findByRole('button', { name: 'Sign in with Google' });
   expect(
-    screen.getByRole('heading', { name: 'AI Chat App' })
+    screen.getByRole('heading', { name: 'Qurtuba' })
   ).toBeInTheDocument();
-  expect(screen.getByRole('img', { name: 'AI Chat App icon' })).toHaveAttribute(
+  expect(screen.getByRole('img', { name: 'Qurtuba icon' })).toHaveAttribute(
     'src',
     '/logo.svg'
   );
@@ -113,7 +113,7 @@ test('keeps sign-in available without a backend warning when session restore fai
     screen.queryByRole('alert')
   ).not.toBeInTheDocument();
   expect(
-    screen.getByRole('heading', { name: 'AI Chat App' })
+    screen.getByRole('heading', { name: 'Qurtuba' })
   ).toBeInTheDocument();
 });
 

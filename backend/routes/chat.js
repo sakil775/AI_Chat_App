@@ -33,7 +33,14 @@ router.post("/", async (req, res) => {
     });
     const completion = await groq.chat.completions.create({
       model: process.env.GROQ_MODEL || "openai/gpt-oss-20b",
-      messages: [{ role: "user", content: message }],
+      messages: [
+        {
+          role: "system",
+          content:
+            "You are Qurtuba, a helpful AI assistant. Do not identify yourself as ChatGPT or claim to be a different assistant.",
+        },
+        { role: "user", content: message },
+      ],
     });
 
     const reply = completion.choices[0]?.message?.content;

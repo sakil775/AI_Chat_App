@@ -138,6 +138,55 @@ test("chat endpoint reports missing provider configuration", async () => {
   assert.equal(response.status, 503);
 });
 
+test("chat endpoint identifies the assistant as Qurtuba", async () => {
+  const originalFetch = global.fetch;
+  const originalApiKey = process.env.GROQ_API_KEY;
+  let completionRequest;
+  process.env.GROQ_API_KEY = "test-groq-api-key";
+  global.fetch = async (url, options) => {
+    if (String(url).startsWith("https://api.groq.com/openai/v1/")) {
+      completionRequest = JSON.parse(options.body);
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { content: "I am Qurtuba." } }],
+        }),
+        { headers: { "Content-Type": "application/json" } }
+      );
+    }
+
+    return originalFetch(url, options);
+  };
+
+  try {
+    const response = await originalFetch(`${baseUrl}/api/chat`, {
+      method: "POST",
+      headers: {
+        Cookie: validSessionCookie,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ message: "Who are you?" }),
+    });
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(completionRequest.messages, [
+      {
+        role: "system",
+        content:
+          "You are Qurtuba, a helpful AI assistant. Do not identify yourself as ChatGPT or claim to be a different assistant.",
+      },
+      { role: "user", content: "Who are you?" },
+    ]);
+    assert.deepEqual(await response.json(), { reply: "I am Qurtuba." });
+  } finally {
+    global.fetch = originalFetch;
+    if (originalApiKey === undefined) {
+      delete process.env.GROQ_API_KEY;
+    } else {
+      process.env.GROQ_API_KEY = originalApiKey;
+    }
+  }
+});
+
 test("conversation endpoint reports missing MongoDB configuration", async () => {
   const response = await fetch(`${baseUrl}/api/conversations`, {
     headers: { Cookie: validSessionCookie },

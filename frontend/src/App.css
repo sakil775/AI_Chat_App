@@ -1,18 +1,19 @@
 .app {
-  --page-bg: #f3f5f8;
+  --page-bg: #f0f5f2;
   --surface: #fff;
-  --text: #202734;
-  --muted: #667085;
-  --border: #dfe3e8;
-  --message-you: #eaf2ff;
-  --message-ai: #f1f3f5;
+  --text: #173a35;
+  --muted: #58736c;
+  --border: #d5e2dc;
+  --message-you: #fbf2d8;
+  --message-ai: #e9f1ed;
   --input-bg: #fff;
-  --input-border: #cfd5dd;
-  --focus: #3468d4;
-  --focus-ring: rgb(52 104 212 / 20%);
+  --input-border: #b9cec5;
+  --focus: #0f4c4c;
+  --focus-ring: rgb(15 76 76 / 20%);
   --error: #b42318;
-  --button: #2459c5;
-  --button-disabled: #aab8d3;
+  --button: #0f4c4c;
+  --button-text: #fff;
+  --button-disabled: #a9bdb5;
 
   box-sizing: border-box;
   display: flex;
@@ -27,20 +28,21 @@
 }
 
 .app[data-theme='dark'] {
-  --page-bg: #11151c;
-  --surface: #1c232e;
-  --text: #edf1f7;
-  --muted: #a9b3c2;
-  --border: #354050;
-  --message-you: #243a56;
-  --message-ai: #2a323e;
-  --input-bg: #151b24;
-  --input-border: #465163;
-  --focus: #85aaff;
-  --focus-ring: rgb(133 170 255 / 28%);
+  --page-bg: #071d1d;
+  --surface: #0c2d2d;
+  --text: #f3f5ed;
+  --muted: #b4c8be;
+  --border: #28504b;
+  --message-you: #35412e;
+  --message-ai: #123a38;
+  --input-bg: #082323;
+  --input-border: #42665d;
+  --focus: #f6d365;
+  --focus-ring: rgb(246 211 101 / 28%);
   --error: #ff9188;
-  --button: #4678e6;
-  --button-disabled: #48566e;
+  --button: #f6d365;
+  --button-text: #062626;
+  --button-disabled: #52675e;
 }
 
 .chat-sidebar {
@@ -74,7 +76,7 @@
   border: 0;
   border-radius: 8px;
   background: var(--button);
-  color: #fff;
+  color: var(--button-text);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -255,6 +257,7 @@
 
 .chat__header h1 {
   font-size: 1.25rem;
+  color: var(--focus);
 }
 
 .chat__header p,
@@ -317,6 +320,7 @@
 .chat__message-header strong {
   display: block;
   font-size: 0.8rem;
+  color: var(--focus);
 }
 
 .chat__message-copy {
@@ -335,7 +339,7 @@
 
 .chat__message-copy:hover {
   background: var(--surface);
-  color: var(--text);
+  color: var(--focus);
 }
 
 .chat__message-copy:focus-visible {
@@ -483,7 +487,7 @@
   border: 0;
   border-radius: 8px;
   background: var(--button);
-  color: #fff;
+  color: var(--button-text);
   font: inherit;
   cursor: pointer;
 }
